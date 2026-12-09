@@ -1,0 +1,35 @@
+
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+
+from app.db.database import Base
+
+
+
+
+class Organization(Base):
+    __tablename__ = "organizations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, nullable=False)
+
+    plan_id = Column(
+        Integer,
+        ForeignKey("subscription_plans.id"),
+        nullable=False
+    )
+
+    is_active = Column(Boolean, default=True, nullable=False)
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    plan = relationship("SubscriptionPlan")
+    api_keys = relationship("APIKey", back_populates="organization")
+
+
+
+
