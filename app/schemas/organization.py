@@ -13,3 +13,6 @@ class OrganizationResponse(BaseModel):
     is_active: bool
 
     model_config = ConfigDict(from_attributes=True)
+
+class PlanUpdate(BaseModel):
+    plan_id: int = Field(gt=0)

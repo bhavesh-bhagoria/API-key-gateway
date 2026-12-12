@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, pool
 
 from app.core.config import settings
 from app.db.database import Base
-from app.models import SubscriptionPlan, Organization, APIKey
+from app.models import SubscriptionPlan, Organization, APIKey, UsageRecord
 
 config = context.config
 

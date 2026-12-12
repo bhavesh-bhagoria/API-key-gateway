@@ -1,16 +1,25 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.admin_security import verify_admin
 from app.db.database import get_db
+
 from app.schemas.organization import (
     OrganizationCreate,
-    OrganizationResponse
+    OrganizationResponse,
+    PlanUpdate
 )
-from app.services.organization import create_organization
+
+from app.services.organization import (
+    create_organization,
+    change_organization_plan
+)
+
 
 router = APIRouter(
     prefix="/admin/organizations",
-    tags=["Organizations"]
+    tags=["Organizations"],
+    dependencies=[Depends(verify_admin)]
 )
 
 
@@ -42,3 +51,24 @@ def create_new_organization(
             status_code=409,
             detail="Could not create organization. Name may already exist."
         )
+
+
+@router.put("/{organization_id}/plan", response_model=OrganizationResponse)
+def update_organization_plan(
+    organization_id: int,
+    data: PlanUpdate,
+    db: Session = Depends(get_db)
+):
+    organization = change_organization_plan(
+        db=db,
+        organization_id=organization_id,
+        plan_id=data.plan_id
+    )
+
+    if not organization:
+        raise HTTPException(
+            status_code=404,
+            detail="Organization or subscription plan not found"
+        )
+
+    return organization
