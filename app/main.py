@@ -9,7 +9,7 @@ from app.db.database import get_db
 from app.api.api_keys import router as api_key_router
 from app.api.quotes import router as quote_router
 
-
+from app.api.usage import router as usage_router
 
 
 
@@ -23,6 +23,7 @@ app = FastAPI(
 app.include_router(organization_router)
 app.include_router(api_key_router)
 app.include_router(quote_router)
+app.include_router(usage_router)
 
 @app.get("/")
 def home():

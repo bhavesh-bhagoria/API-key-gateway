@@ -7,7 +7,11 @@ from app.models import Organization
 
 from app.models import UsageRecord
 from app.models import UsageRecord
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
+from app.db.database import get_db
+from app.core.security import get_current_api_key
 
 def record_usage(
     db: Session,

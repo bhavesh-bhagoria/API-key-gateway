@@ -3,6 +3,7 @@ import hashlib
 
 from sqlalchemy.orm import Session
 from app.models import APIKey, Organization
+from datetime import datetime, timezone, timedelta
 
 
 def generate_api_key(db: Session, organization_id: int, label: str):
@@ -37,6 +38,82 @@ def generate_api_key(db: Session, organization_id: int, label: str):
         db.refresh(api_key)
 
         return api_key, raw_key
+
+    except Exception:
+        db.rollback()
+        raise
+
+
+def rotate_api_key(db: Session, api_key_id: int):
+
+    # Find the existing API key
+    old_api_key = db.query(APIKey).filter(
+        APIKey.id == api_key_id
+    ).first()
+
+    if not old_api_key:
+        return None
+
+    # Check whether the old key is still valid
+    now = datetime.now(timezone.utc)
+
+    if (
+        not old_api_key.is_active
+        or old_api_key.revoked_at is not None
+        or (
+            old_api_key.expires_at is not None
+            and old_api_key.expires_at <= now
+        )
+    ):
+        return None
+
+    # Generate a new secure API key
+    raw_key = "gw_" + secrets.token_urlsafe(32)
+
+    key_hash = hashlib.sha256(
+        raw_key.encode()
+    ).hexdigest()
+
+    # Set old key expiry to 24 hours from now
+    old_api_key.expires_at = now + timedelta(hours=24)
+
+    # Create the new API key
+    new_api_key = APIKey(
+        organization_id=old_api_key.organization_id,
+        label=old_api_key.label,
+        key_prefix=raw_key[:12],
+        key_hash=key_hash
+    )
+
+    try:
+        db.add(new_api_key)
+        db.commit()
+        db.refresh(new_api_key)
+
+        return new_api_key, raw_key
+
+    except Exception:
+        db.rollback()
+        raise
+
+
+
+def revoke_api_key(db: Session, api_key_id: int):
+
+    api_key = db.query(APIKey).filter(
+        APIKey.id == api_key_id
+    ).first()
+
+    if not api_key or not api_key.is_active:
+        return None
+
+    api_key.is_active = False
+    api_key.revoked_at = datetime.now(timezone.utc)
+
+    try:
+        db.commit()
+        db.refresh(api_key)
+        return api_key
 
     except Exception:
         db.rollback()

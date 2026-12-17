@@ -1,45 +1,47 @@
 
 import asyncio
+import uuid
+
+import pytest
 
 from app.core.redis import redis_client
 from app.services.rate_limiter import check_rate_limit
 
 
-async def send_request(request_number):
-    result = await check_rate_limit(
-        organization_id=999999,
-        limit=5
-    )
+@pytest.mark.asyncio
+async def test_rate_limit_allows_only_five_concurrent_requests():
+    # Use a unique organization ID to avoid conflicts with other tests.
+    organization_id = uuid.uuid4().int % 1_000_000_000
 
-    print(
-        f"Request {request_number}: "
-        f"{'Allowed' if result['allowed'] else 'Rejected'}"
-    )
+    redis_key = f"gateway:rate_limit:org:{organization_id}"
 
-    return result
+    # Start with a clean Redis key.
+    await redis_client.delete(redis_key)
 
+    try:
+        # Send 10 requests simultaneously.
+        tasks = [
+            check_rate_limit(
+                organization_id=organization_id,
+                limit=5
+            )
+            for _ in range(10)
+        ]
 
-async def main():
-    key = "gateway:rate_limit:org:999999"
+        results = await asyncio.gather(*tasks)
 
-    await redis_client.delete(key)
+        allowed = sum(
+            1 for result in results if result["allowed"]
+        )
 
-    tasks = [
-        send_request(i)
-        for i in range(1, 11)
-    ]
+        rejected = sum(
+            1 for result in results if not result["allowed"]
+        )
 
-    results = await asyncio.gather(*tasks)
+        # Verify the rate limiter enforces the limit atomically.
+        assert allowed == 5
+        assert rejected == 5
 
-    allowed = sum(1 for result in results if result["allowed"])
-    rejected = sum(1 for result in results if not result["allowed"])
-
-    print("\nFinal Results:")
-    print("Allowed:", allowed)
-    print("Rejected:", rejected)
-
-    await redis_client.delete(key)
-    await redis_client.aclose()
-
-
-asyncio.run(main())
+    finally:
+        # Clean up after the test.
+        await redis_client.delete(redis_key)

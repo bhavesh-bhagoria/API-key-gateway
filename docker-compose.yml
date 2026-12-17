@@ -1,0 +1,52 @@
+
+services:
+  db:
+    image: postgres:16
+    container_name: gateway_db
+    restart: always
+    environment:
+      POSTGRES_USER: gateway_user
+      POSTGRES_PASSWORD: gateway_password
+      POSTGRES_DB: api_gateway
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: gateway_redis
+    restart: always
+    ports:
+      - "6381:6379"
+  
+  api:
+    build: .
+    image: api-key-gateway
+    restart: always
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://gateway_user:gateway_password@db:5432/api_gateway
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    depends_on:
+      - db
+      - redis
+  
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: gateway_nginx
+    restart: always
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api
+
+
+
+volumes:
+  postgres_data:
+

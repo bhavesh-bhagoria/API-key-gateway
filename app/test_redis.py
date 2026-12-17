@@ -1,12 +1,11 @@
-import asyncio
+
+import pytest
+
 from app.core.redis import redis_client
 
 
-async def test_redis():
+@pytest.mark.asyncio
+async def test_redis_connection():
     response = await redis_client.ping()
-    print("Redis connected:", response)
 
-    await redis_client.aclose()
-
-
-asyncio.run(test_redis())
+    assert response is True

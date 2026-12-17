@@ -28,7 +28,15 @@ class APIKey(Base):
         server_default=func.now()
     )
 
-    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    revoked_at = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    expires_at = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
 
     organization = relationship(
         "Organization",
