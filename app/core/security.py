@@ -1,8 +1,8 @@
+
 from fastapi import Depends, HTTPException
 from fastapi.security import APIKeyHeader
-from sqlalchemy.orm import Session
 
-from app.db.database import get_db
+from app.db.database import SessionLocal
 from app.services.auth import authenticate_api_key
 
 api_key_header = APIKeyHeader(
@@ -13,8 +13,7 @@ api_key_header = APIKeyHeader(
 
 
 def get_current_api_key(
-    api_key: str = Depends(api_key_header),
-    db: Session = Depends(get_db)
+    api_key: str = Depends(api_key_header)
 ):
     if not api_key:
         raise HTTPException(
@@ -22,15 +21,34 @@ def get_current_api_key(
             detail="API key missing"
         )
 
-    api_key_record = authenticate_api_key(
-        db=db,
-        raw_key=api_key
-    )
+    # Create a separate session for authentication.
+    db = SessionLocal()
 
-    if not api_key_record:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or inactive API key"
+    try:
+        api_key_record = authenticate_api_key(
+            db=db,
+            raw_key=api_key
         )
 
-    return api_key_record
+        if not api_key_record:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid or inactive API key"
+            )
+
+        # Copy required values before closing the session.
+        result = {
+            "id": api_key_record.id,
+            "organization_id": api_key_record.organization_id,
+            "requests_per_minute": (
+                api_key_record.organization.plan.requests_per_minute
+            ),
+            "monthly_request_limit": (
+                api_key_record.organization.plan.monthly_request_limit
+            )
+        }
+
+        return result
+
+    finally:
+        db.close()
