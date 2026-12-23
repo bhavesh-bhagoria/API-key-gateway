@@ -1,13 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+
 from app.core.admin_security import verify_admin
 from app.db.database import get_db
 from app.schemas.api_key import APIKeyCreate, APIKeyCreated
-from app.services.api_key import (
-    generate_api_key,
-    rotate_api_key,
-    revoke_api_key
-)
+from app.services.api_key import generate_api_key, revoke_api_key, rotate_api_key
 
 router = APIRouter(
     prefix="/admin/api-keys",

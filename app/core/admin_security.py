@@ -5,7 +5,6 @@ from fastapi.security import APIKeyHeader
 
 from app.core.config import settings
 
-
 admin_key_header = APIKeyHeader(
     name="X-Admin-Key",
     scheme_name="AdminAPIKey",

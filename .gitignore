@@ -18,3 +18,8 @@ htmlcov/
 
 # Logs
 *.log
+
+# Locust benchmark output (temporary)
+*_exceptions.csv
+*_failures.csv
+*_stats_history.csv

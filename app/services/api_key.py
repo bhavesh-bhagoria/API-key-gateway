@@ -1,16 +1,18 @@
-import secrets
+
 import hashlib
+import secrets
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
+
 from app.models import APIKey, Organization
-from datetime import datetime, timezone, timedelta
 
 
 def generate_api_key(db: Session, organization_id: int, label: str):
 
     organization = db.query(Organization).filter(
         Organization.id == organization_id,
-        Organization.is_active == True
+        Organization.is_active.is_(True)
     ).first()
 
     if not organization:
@@ -55,7 +57,7 @@ def rotate_api_key(db: Session, api_key_id: int):
         return None
 
     # Check whether the old key is still valid
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     if (
         not old_api_key.is_active
@@ -97,7 +99,6 @@ def rotate_api_key(db: Session, api_key_id: int):
         raise
 
 
-
 def revoke_api_key(db: Session, api_key_id: int):
 
     api_key = db.query(APIKey).filter(
@@ -107,8 +108,8 @@ def revoke_api_key(db: Session, api_key_id: int):
     if not api_key or not api_key.is_active:
         return None
 
-    api_key.is_active = False
-    api_key.revoked_at = datetime.now(timezone.utc)
+    setattr(api_key, "is_active", False) # noqa: B010
+    setattr(api_key, "revoked_at", datetime.now(UTC)) # noqa: B010
 
     try:
         db.commit()

@@ -1,5 +1,15 @@
 
+import logging
+
+from redis.exceptions import RedisError
+
 from app.core.redis import redis_client
+
+logger = logging.getLogger("uvicorn.error")
+
+
+class RateLimitStoreUnavailable(Exception):
+    pass
 
 
 RATE_LIMIT_SCRIPT = """
@@ -52,10 +62,15 @@ async def check_rate_limit(
 
     redis_key = f"gateway:rate_limit:org:{organization_id}"
 
-    result = await rate_limit_script(
-        keys=[redis_key],
-        args=[limit, window_seconds]
-    )
+    try:
+        result = await rate_limit_script(
+            keys=[redis_key],
+            args=[limit, window_seconds]
+        )
+
+    except (RedisError, TimeoutError) as exc:
+        logger.exception("Redis rate limiter is unavailable")
+        raise RateLimitStoreUnavailable from exc
 
     allowed = bool(result[0])
     current_count = int(result[1])

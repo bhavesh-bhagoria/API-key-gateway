@@ -1,7 +1,4 @@
-from sqlalchemy import (
-    Column, Integer, String, Boolean,
-    DateTime, ForeignKey
-)
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -33,6 +30,11 @@ class Organization(Base):
         server_default=func.now(),
         nullable=False
     )
-
+    monthly_used_requests = Column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0"
+    )
     plan = relationship("SubscriptionPlan")
     api_keys = relationship("APIKey", back_populates="organization")

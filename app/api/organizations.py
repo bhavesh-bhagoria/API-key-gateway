@@ -1,20 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.admin_security import verify_admin
 from app.db.database import get_db
-
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationResponse,
-    PlanUpdate
+    PlanUpdate,
 )
-
-from app.services.organization import (
-    create_organization,
-    change_organization_plan
-)
-
+from app.services.organization import change_organization_plan, create_organization
 
 router = APIRouter(
     prefix="/admin/organizations",
@@ -46,12 +41,12 @@ def create_new_organization(
     except HTTPException:
         raise
 
-    except Exception:
+    except IntegrityError:
+        db.rollback()
         raise HTTPException(
             status_code=409,
             detail="Could not create organization. Name may already exist."
         )
-
 
 @router.put("/{organization_id}/plan", response_model=OrganizationResponse)
 def update_organization_plan(

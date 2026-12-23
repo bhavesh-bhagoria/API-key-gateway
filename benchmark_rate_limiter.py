@@ -3,6 +3,8 @@ import asyncio
 import statistics
 import time
 
+from redis.exceptions import RedisError
+
 from app.services.rate_limiter import check_rate_limit
 
 
@@ -33,7 +35,7 @@ async def benchmark():
                 limit=total_requests + 100,
                 window_seconds=60
             )
-        except Exception as error:
+        except (RedisError, TimeoutError) as error:
             errors += 1
             print("Request failed:", error)
 

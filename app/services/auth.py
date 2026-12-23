@@ -1,19 +1,19 @@
-
 import hashlib
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import cast
 
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.models import APIKey, Organization
 
 
 def authenticate_api_key(db: Session, raw_key: str):
-
     key_hash = hashlib.sha256(
         raw_key.encode()
     ).hexdigest()
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     api_key = (
         db.query(APIKey)
@@ -26,8 +26,11 @@ def authenticate_api_key(db: Session, raw_key: str):
             APIKey.key_hash == key_hash,
             APIKey.is_active.is_(True),
             Organization.is_active.is_(True),
-            (APIKey.expires_at.is_(None))
-            | (APIKey.expires_at > now)
+            cast(
+                ColumnElement[bool],
+                (APIKey.expires_at.is_(None))
+                | (APIKey.expires_at > now)
+            )
         )
         .join(Organization)
         .first()

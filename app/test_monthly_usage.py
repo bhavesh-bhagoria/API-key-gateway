@@ -55,15 +55,23 @@ def test_get_monthly_usage_returns_correct_count():
                 )
             )
 
+        # Keep the counter consistent with the inserted records.
+        setattr(organization, "monthly_used_requests", 3)  # noqa: B010
+
         db.commit()
 
-        # 5. Calculate monthly usage.
+        # 5. Calculate monthly usage using the stored counter.
         total_usage = get_monthly_usage(
             db=db,
             organization=organization,
         )
 
-        # 6. Verify the result.
+        # 6. Verify the usage counter and actual records agree.
+        actual_records = db.query(UsageRecord).filter(
+            UsageRecord.organization_id == organization.id
+        ).count()
+
+        assert actual_records == 3
         assert total_usage == 3
 
     finally:

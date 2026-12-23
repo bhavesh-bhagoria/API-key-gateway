@@ -1,23 +1,28 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.db.database import get_db
 from app.core.security import get_current_api_key
+from app.db.database import get_db
+from app.models import Organization
 from app.services.usage import get_monthly_usage
-from app.models import APIKey
 
-
-router = APIRouter(
-    tags=["Usage"]
-)
+router = APIRouter(tags=["Usage"])
 
 
 @router.get("/usage")
 def get_customer_usage(
-    api_key: APIKey = Depends(get_current_api_key),
+    api_key: dict = Depends(get_current_api_key),
     db: Session = Depends(get_db)
 ):
-    organization = api_key.organization
+    organization = db.query(Organization).filter(
+        Organization.id == api_key["organization_id"]
+    ).first()
+
+    if not organization:
+        raise HTTPException(
+            status_code=404,
+            detail="Organization not found"
+        )
 
     total_usage = get_monthly_usage(
         db=db,

@@ -1,18 +1,13 @@
 
-from fastapi import FastAPI
-from app.api.organizations import router as organization_router
-from fastapi import FastAPI, Depends
+from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.db.database import get_db
 from app.api.api_keys import router as api_key_router
+from app.api.organizations import router as organization_router
 from app.api.quotes import router as quote_router
-
 from app.api.usage import router as usage_router
-
-
-
+from app.db.database import get_db
 
 app = FastAPI(
     title="API Key Gateway",
